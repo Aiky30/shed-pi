@@ -18,3 +18,12 @@ sudo usermod -a -G dialout joebloggs
 
 https://www.raspberrypi.com/documentation/microcontrollers/pico-series.html#layout_wireless
 
+## Install libraries
+
+Use the Thonny view->files option to copy and paste
+
+Or use mip, by first connecting by wifi and then
+```
+import mip
+mip.install("github:mcauser/micropython-am2320")
+```

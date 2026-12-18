@@ -7,8 +7,19 @@ RPI 5    | Pin 1 (3.3v)  | Pin 3 (SDA) | Pin 6 (gnd) | Pin 5 (SCL)
 Pico WH  | Pin 36 (3.3v) | Pin 1 (SDA) | Pin 3 (gnd) | Pin 2 (SCL)
 """
 
+
+from machine import I2C, Pin
+import am2320
+
+i2c = I2C(0)
+sensor = am2320.AM2320(i2c)
+
+sensor.measure()
+print(sensor.temperature())
+print(sensor.humidity())
+
 import time
-from dataclasses import dataclass
+#from dataclasses import dataclass
 from typing import Optional
 
 import logger
@@ -48,7 +59,7 @@ class BaseProtocol:
         """
         raise NotImplementedError
 
-@dataclass
+#@dataclass
 class DataReading:
     temperature: float
     humidity: float
@@ -58,15 +69,8 @@ class DataReading:
 
 
 class DeviceProtocol(BaseProtocol):
-    def __init__(
-        self,
-        device_module_id: int,
-    ):
+    def __init__(self):
         super().__init__()
-
-        # TODO: Get the module id, needs a mechanism to fetch, maybe a device registry by hash to lookup!
-        #       Also, record errors / missing heartbeat to module
-        self.device_module_id = device_module_id
 
         self.component: Optional[object] = None
 
@@ -96,7 +100,8 @@ class DeviceProtocol(BaseProtocol):
         logger.info("Starting device protocol")
 
         while not self.should_stop:
-            self.read_data()
+            print("Reading data")
+            # self.read_data()
             time.sleep(run_for)
 
     def shutdown(self) -> None:
@@ -118,8 +123,7 @@ class DeviceProtocol(BaseProtocol):
 def run_protocol():
     # FIXME: Add a device id
     # The Submission service is used to record any module data
-    submission_service = ReadingSubmissionService()
-    device = DeviceProtocol(submission_service=submission_service, device_module_id=1)
+    device = DeviceProtocol(submission_servicedevice_module_id=1)
 
     try:
         device.start()

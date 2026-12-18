@@ -9,8 +9,8 @@ def connect(
     subnet_mask: str = '255.255.255.0',
     gateway_ip: Optional[str] = None,
     dns_server: str = '8.8.8.8',
-    ):
-    
+):
+
     # Init Wi-Fi Interface
     wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
@@ -37,4 +37,3 @@ def connect(
         print('Connection successful!')
         network_info = wlan.ifconfig()
         print('IP address:', network_info[0])
-

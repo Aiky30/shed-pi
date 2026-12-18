@@ -6,28 +6,14 @@ Device   | Pin 1 (3.3v)  | Pin 2 (SDA) | Pin 3 (gnd) | Pin 4 (SCL)
 RPI 5    | Pin 1 (3.3v)  | Pin 3 (SDA) | Pin 6 (gnd) | Pin 5 (SCL)
 Pico WH  | Pin 36 (3.3v) | Pin 1 (SDA) | Pin 3 (gnd) | Pin 2 (SCL)
 """
-
-
-from machine import I2C, Pin
-import am2320
-
-i2c = I2C(0)
-sensor = am2320.AM2320(i2c)
-
-sensor.measure()
-print(sensor.temperature())
-print(sensor.humidity())
-
 import time
-#from dataclasses import dataclass
-from typing import Optional
+from machine import I2C, Pin
 
-import logger
+import am2320
 
 
 class BaseProtocol:
-    def __init__(self):
-        ...
+    def __init__(self): ...
 
     def start(self) -> None:
         """
@@ -59,49 +45,49 @@ class BaseProtocol:
         """
         raise NotImplementedError
 
-#@dataclass
-class DataReading:
-    temperature: float
-    humidity: float
 
-    def serialize(self) -> dict:
-        return {"temperature": self.temperature, "humidity": self.humidity}
+# @dataclass
+# class DataReading:
+#    temperature: float
+#     humidity: float
+
+#     def serialize(self) -> dict:
+#         return {"temperature": self.temperature, "humidity": self.humidity}
 
 
 class DeviceProtocol(BaseProtocol):
     def __init__(self):
         super().__init__()
 
-        self.component: Optional[object] = None
+        i2c: I2C = I2C(0, scl=Pin(1), sda=Pin(0), freq=50000)  # freq=100000
+        self.component = am2320.AM2320(i2c)
 
-        self._import_libraries()
+        self.scan_for_component(i2c)
 
         self.should_stop = False
 
-    def _import_libraries(self):
-        # FIXME: Need the libraries installing!!
-        import board
-        from adafruit_am2320 import AM2320
-
-        # create the I2C shared bus
-        i2c = board.I2C()  # uses board.SCL and board.SDA
-        # i2c = board.STEMMA_I2C()  # For using the built-in STEMMA QT connector on a microcontroller
-        self.component = AM2320(i2c)
+    def scan_for_component(self, i2c):
+        print("Scanning i2c")
+        devices = None
+        while not devices:
+            devices = i2c.scan()
+            print("Devices found: ", len(devices))
+            for d in devices:
+                print(hex(d))
 
     def stop(self):
-        logger.info("Stopping device protocol")
+        print("Stopping device protocol")
 
         self.should_stop = True
 
-    def start(self, run_for: float = 60):
+    def start(self, run_for: float = 2):
         """
         :param run_for: Time to wait between reads
         """
-        logger.info("Starting device protocol")
+        print("Starting device protocol")
 
         while not self.should_stop:
-            print("Reading data")
-            # self.read_data()
+            self.read_data()
             time.sleep(run_for)
 
     def shutdown(self) -> None:
@@ -110,20 +96,20 @@ class DeviceProtocol(BaseProtocol):
     def run(self): ...
 
     def read_data(self):
-        logger.debug("Reading component ")
+        print("Reading component ")
+        self.component.measure()
 
-        reading: DataReading = DataReading(
-            temperature=self.component.temperature,
-            humidity=self.component.relative_humidity,
-        )
+        # reading: DataReading = DataReading(
+        #    temperature=self.component.temperature(),
+        #     humidity=self.component.humidity(),
+        # )
 
-        print("reading: ", reading)
+        print("temp: ", self.component.temperature())
+        print("humidity: ", self.component.humidity())
 
 
 def run_protocol():
-    # FIXME: Add a device id
-    # The Submission service is used to record any module data
-    device = DeviceProtocol(submission_servicedevice_module_id=1)
+    device = DeviceProtocol()
 
     try:
         device.start()
@@ -133,3 +119,4 @@ def run_protocol():
 
 if __name__ == "__main__":
     run_protocol()
+

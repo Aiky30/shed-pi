@@ -27,3 +27,7 @@ Or use mip, by first connecting by wifi and then
 import mip
 mip.install("github:mcauser/micropython-am2320")
 ```
+
+## UQMTT
+https://mpython.readthedocs.io/en/v2.2.1/library/mPython/umqtt.simple.html?googsrc=ai-uk
+

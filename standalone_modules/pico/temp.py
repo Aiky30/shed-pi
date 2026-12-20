@@ -1,7 +1,16 @@
+"""
+AM2320 pinout
+
+Device   | Pin 1 (3.3v)  | Pin 2 (SDA) | Pin 3 (gnd) | Pin 4 (SCL)
+------------------------------------------------------------------
+RPI 5    | Pin 1 (3.3v)  | Pin 3 (SDA) | Pin 6 (gnd) | Pin 5 (SCL)
+Pico WH  | Pin 36 (3.3v) | Pin 1 (SDA) | Pin 3 (gnd) | Pin 2 (SCL)
+"""
 import time
 from machine import I2C, Pin
 
-import am2320
+import mqtt
+import temp
 
 
 class BaseProtocol:
@@ -48,11 +57,14 @@ class BaseProtocol:
 
 
 class DeviceProtocol(BaseProtocol):
-    def __init__(self):
+    def __init__(self, mqtt_client, discovery_payload, submission_topic):
         super().__init__()
 
+        self.submission_topic = submission_topic
+        mqtt.submit_discovery_payload(mqtt_client, discovery_payload)
+
         i2c: I2C = I2C(0, scl=Pin(1), sda=Pin(0), freq=50000)  # freq=100000
-        self.component = am2320.AM2320(i2c)
+        self.component = temp.AM2320(i2c)
 
         self.scan_for_component(i2c)
 
@@ -96,19 +108,15 @@ class DeviceProtocol(BaseProtocol):
         #     humidity=self.component.humidity(),
         # )
 
-        print("temp: ", self.component.temperature())
-        print("humidity: ", self.component.humidity())
+        # TODO: Validate that the values are as expected before submitting
+        submit_reading(self.submission_topic, {"temperature": self.component.temperature()})
+        submit_reading(self.submission_topic, {"humidity": self.component.humidity()})
 
 
-def run_protocol():
-    device = DeviceProtocol()
+def run_protocol(client, discovery_payload, submission_topic):
+    device = DeviceProtocol(client, discovery_payload, submission_topic)
 
     try:
         device.start()
     finally:
         device.shutdown()
-
-
-if __name__ == "__main__":
-    run_protocol()
-

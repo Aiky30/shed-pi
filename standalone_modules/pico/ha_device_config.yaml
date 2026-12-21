@@ -1,0 +1,15 @@
+mqtt:
+  - sensor:
+      name: "Temperature"
+      unique_id: "garage_temperature"
+      state_topic: "home/garage/temperature"
+      device:
+        identifiers: "garage01"
+        name: "Garage"
+  - sensor:
+      name: "Humidity"
+      unique_id: "garage_humidity"
+      state_topic: "home/garage/humidity"
+      device:
+        identifiers: "garage01"
+        name: "Garage"

@@ -9,8 +9,7 @@ Pico WH  | Pin 36 (3.3v) | Pin 1 (SDA) | Pin 3 (gnd) | Pin 2 (SCL)
 import time
 from machine import I2C, Pin
 
-import mqtt
-import temp
+from am2320 import AM2320
 
 
 class BaseProtocol:
@@ -57,14 +56,18 @@ class BaseProtocol:
 
 
 class DeviceProtocol(BaseProtocol):
-    def __init__(self, mqtt_client, discovery_payload, submission_topic):
+    def __init__(self, mqtt_client, discovery_payload):
         super().__init__()
 
-        self.submission_topic = submission_topic
-        mqtt.submit_discovery_payload(mqtt_client, discovery_payload)
+        self.mqtt_client = mqtt_client
+        print("Connecting MQTT client")
+        mqtt_client.connect()
+        print("Submitting discovery payload")
+        mqtt_client.submit_discovery_payload(discovery_payload)
+        mqtt_client.disconnect()
 
         i2c: I2C = I2C(0, scl=Pin(1), sda=Pin(0), freq=50000)  # freq=100000
-        self.component = temp.AM2320(i2c)
+        self.component = AM2320(i2c)
 
         self.scan_for_component(i2c)
 
@@ -84,7 +87,7 @@ class DeviceProtocol(BaseProtocol):
 
         self.should_stop = True
 
-    def start(self, run_for: float = 2):
+    def start(self, run_for: float = 60):
         """
         :param run_for: Time to wait between reads
         """
@@ -107,16 +110,23 @@ class DeviceProtocol(BaseProtocol):
         #    temperature=self.component.temperature(),
         #     humidity=self.component.humidity(),
         # )
-
+        print("temperature", self.component.temperature(), "humidity", self.component.humidity())
+        print("Submitting discovery payload")
+        self.mqtt_client.connect()
         # TODO: Validate that the values are as expected before submitting
-        submit_reading(self.submission_topic, {"temperature": self.component.temperature()})
-        submit_reading(self.submission_topic, {"humidity": self.component.humidity()})
+        self.mqtt_client.submit_reading({
+            "temperature": self.component.temperature(),
+            "humidity": self.component.humidity()
+        })
+        self.mqtt_client.disconnect()
 
 
-def run_protocol(client, discovery_payload, submission_topic):
-    device = DeviceProtocol(client, discovery_payload, submission_topic)
+def run_protocol(client, discovery_payload):
+    device = DeviceProtocol(client, discovery_payload)
 
     try:
         device.start()
     finally:
         device.shutdown()
+
+
